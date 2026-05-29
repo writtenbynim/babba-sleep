@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rumi Sleep">
+<title>Rumi's Sleep Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌛</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23f5e6ff'/><text y='.9em' font-size='80' x='10'>🌛</text></svg>">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+/* ── Color palette ── */
+:root{
+  --lavender:#f0e8ff;
+  --lavender-mid:#c9b3f5;
+  --lavender-deep:#7c4dcc;
+  --lavender-dark:#4a2880;
+  --mint:#e0f7ef;
+  --mint-mid:#6fd4ae;
+  --mint-deep:#1a8f6a;
+  --peach:#fff0e6;
+  --peach-mid:#ffb37a;
+  --peach-deep:#c2601a;
+  --rose:#ffedf3;
+  --rose-mid:#f7a8c4;
+  --rose-deep:#b83b6a;
+  --sky:#e6f4ff;
+  --sky-mid:#7ec8f5;
+  --sky-deep:#1878b8;
+  --cream:#fdf8f0;
+  --warm-white:#fff9f5;
+  --border:#ede0ff;
+  --text-dark:#2d1f4a;
+  --text-mid:#6b5487;
+  --text-soft:#a892c4;
+}
+
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--cream);color:var(--text-dark);min-height:100vh;font-size:16px}
+.app{max-width:480px;margin:0 auto;padding:0 0 5rem}
+
+/* ── Header ── */
+.header{background:var(--warm-white);border-bottom:2px solid var(--border);padding:1rem 1.25rem 0.85rem;position:sticky;top:0;z-index:10}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem}
+.header-title{font-size:20px;font-weight:800;color:var(--lavender-dark);letter-spacing:-0.3px}
+.header-sub{font-size:12px;color:var(--text-soft);margin-top:1px;font-weight:500}
+.sync-badge{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-mid);background:var(--lavender);border-radius:20px;padding:5px 11px;font-weight:600}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#3dcc7a;flex-shrink:0}
+.sync-dot.syncing{background:#ff9e3d;animation:pulse 1s infinite}
+.sync-dot.error{background:#e84d4d}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+.date-nav{display:flex;align-items:center;justify-content:space-between;gap:0.75rem}
+.date-nav button{background:var(--lavender);border:none;border-radius:12px;padding:9px 20px;cursor:pointer;color:var(--lavender-dark);font-size:22px;line-height:1;font-weight:400}
+.date-nav button:active{background:var(--lavender-mid);color:#fff}
+.date-nav button:disabled{opacity:0.25;cursor:default}
+.date-label{font-size:16px;font-weight:700;color:var(--text-dark);text-align:center;flex:1}
+
+.content{padding:1rem}
+
+/* ── Status hero card ── */
+.status-card{border-radius:22px;padding:1.4rem 1.5rem 1.3rem;margin-bottom:1rem;position:relative;overflow:hidden}
+.status-card.sleeping{background:linear-gradient(135deg,#c9b3f5 0%,#a87de8 100%);color:#fff}
+.status-card.napping{background:linear-gradient(135deg,#6fd4ae 0%,#3db893 100%);color:#fff}
+.status-card.awake{background:linear-gradient(135deg,#ffd699 0%,#ffb347 100%);color:#fff}
+.status-card.bedtime{background:linear-gradient(135deg,#f7a8c4 0%,#e8729e 100%);color:#fff}
+.status-card.routine-nap{background:linear-gradient(135deg,#7ec8f5 0%,#3aa8e8 100%);color:#fff}
+.status-card.routine-bed{background:linear-gradient(135deg,#c9b3f5 0%,#8855dd 100%);color:#fff}
+.status-card.countdown{background:linear-gradient(135deg,#ffb37a 0%,#ff8c42 100%);color:#fff}
+.status-emoji{font-size:38px;margin-bottom:8px;display:block}
+.status-main{font-size:22px;font-weight:800;color:#fff;margin-bottom:4px;letter-spacing:-0.3px;text-shadow:0 1px 3px rgba(0,0,0,0.15)}
+.status-sub{font-size:14px;color:rgba(255,255,255,0.9);line-height:1.5}
+.status-sub strong{color:#fff;font-weight:700}
+
+/* ── Countdown pill ── */
+.countdown-wrap{margin-top:12px}
+.countdown-pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.25);border:1.5px solid rgba(255,255,255,0.4);border-radius:14px;padding:8px 16px}
+.countdown-label{font-size:12px;font-weight:700;color:rgba(255,255,255,0.85);text-transform:uppercase;letter-spacing:0.06em}
+.countdown-time{font-size:24px;font-weight:800;color:#fff;letter-spacing:-0.5px}
+.countdown-until{font-size:12px;color:rgba(255,255,255,0.8);margin-left:2px;font-weight:600}
+
+/* ── Routine card ── */
+.routine-wrap{background:var(--warm-white);border-radius:18px;border:2px solid var(--border);padding:1rem 1.25rem;margin-bottom:1rem}
+.routine-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.routine-badge{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;padding:4px 12px;border-radius:20px}
+.routine-badge.nap{background:var(--sky);color:var(--sky-deep)}
+.routine-badge.bed{background:var(--lavender);color:var(--lavender-dark)}
+.routine-steps{list-style:none;display:flex;flex-direction:column;gap:2px}
+.routine-step{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;font-size:14px;color:var(--text-dark);font-weight:500;background:transparent;transition:background 0.15s}
+.routine-step:hover{background:var(--lavender)}
+.step-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0}
+.step-num.nap-num{background:var(--sky);color:var(--sky-deep)}
+.step-num.bed-num{background:var(--lavender);color:var(--lavender-dark)}
+
+/* ── Summary metrics ── */
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.metric{border-radius:16px;padding:14px 16px;border:2px solid transparent}
+.metric.day-metric{background:var(--mint);border-color:var(--mint-mid)}
+.metric.night-metric{background:var(--lavender);border-color:var(--lavender-mid)}
+.metric-label{font-size:11px;margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em}
+.metric.day-metric .metric-label{color:var(--mint-deep)}
+.metric.night-metric .metric-label{color:var(--lavender-deep)}
+.metric-value{font-size:24px;font-weight:800;letter-spacing:-0.5px}
+.metric.day-metric .metric-value{color:var(--mint-deep)}
+.metric.night-metric .metric-value{color:var(--lavender-dark)}
+
+/* ── Section label ── */
+.section-label{font-size:11px;font-weight:800;color:var(--text-soft);text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px 2px}
+
+/* ── Carousel ── */
+.carousel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.carousel-nav{display:flex;align-items:center;gap:8px}
+.carousel-btn{background:var(--lavender);border:none;border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:18px;color:var(--lavender-dark);display:flex;align-items:center;justify-content:center;font-weight:600}
+.carousel-btn:disabled{opacity:0.2;cursor:default}
+.carousel-btn:active:not(:disabled){background:var(--lavender-mid);color:#fff}
+.carousel-dots{display:flex;gap:5px;align-items:center}
+.cdot{width:7px;height:7px;border-radius:50%;background:var(--lavender-mid);transition:all 0.25s}
+.cdot.active{background:var(--lavender-deep);width:22px;border-radius:4px}
+
+/* ── Cards ── */
+.card{background:var(--warm-white);border-radius:18px;border:2px solid var(--border);padding:1.25rem 1.25rem 1rem;margin-bottom:0}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.nap-pill{font-size:12px;font-weight:800;padding:6px 16px;border-radius:20px;letter-spacing:0.02em}
+.nap-pill.n1{background:var(--sky);color:var(--sky-deep)}
+.nap-pill.n2{background:var(--peach);color:var(--peach-deep)}
+.nap-pill.n3{background:var(--lavender);color:var(--lavender-dark)}
+.nap-pill.bed{background:var(--rose);color:var(--rose-deep)}
+.card-dur{font-size:14px;font-weight:700;color:var(--mint-deep)}
+.card-dur.empty{color:var(--text-soft);font-weight:500;font-size:12px}
+
+/* ── Form fields ── */
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.field-grid.single{grid-template-columns:1fr}
+.field label{font-size:12px;color:var(--text-mid);display:block;margin-bottom:5px;font-weight:700;letter-spacing:0.02em}
+.field input,.field select,.field textarea{width:100%;border:2px solid var(--border);border-radius:12px;padding:10px 13px;font-size:14px;color:var(--text-dark);background:#fff;-webkit-appearance:none;appearance:none;font-family:inherit;transition:border-color 0.15s}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--lavender-mid);box-shadow:0 0 0 3px rgba(201,179,245,0.25)}
+.field input[readonly]{background:var(--lavender);color:var(--lavender-dark);border-color:var(--lavender-mid);font-weight:700}
+.field textarea{resize:none;height:58px;font-size:13px}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239b7fd4' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:34px}
+.field-hint{font-size:10px;color:var(--text-soft);margin-top:3px;font-weight:600}
+.divider{height:2px;background:var(--lavender);border-radius:2px;margin:10px 0}
+.settle-note{font-size:12px;color:var(--text-mid);padding:4px 2px 6px;line-height:1.4;font-style:italic;font-weight:500}
+
+/* ── Setup banner ── */
+.setup-banner{background:var(--sky);border:2px solid var(--sky-mid);border-radius:18px;padding:1.25rem;margin-bottom:1rem}
+.setup-banner h3{font-size:15px;font-weight:800;color:var(--sky-deep);margin-bottom:5px}
+.setup-banner p{font-size:13px;color:var(--sky-deep);line-height:1.5;margin-bottom:10px;opacity:0.85}
+.setup-banner input{width:100%;border:2px solid var(--sky-mid);border-radius:10px;padding:10px 12px;font-size:13px;background:#fff;color:var(--text-dark)}
+.setup-banner input:focus{outline:none;border-color:var(--sky-deep)}
+.setup-banner button{width:100%;background:var(--sky-deep);color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;margin-top:10px;cursor:pointer}
+
+.day-notes-box{font-size:12px;color:var(--text-soft);padding:10px 4px 0;line-height:1.5;font-style:italic;font-weight:500}
+.loading{text-align:center;padding:3rem 1rem;color:var(--text-soft);font-size:15px;font-weight:500}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-title">🌛 Rumi's Sleep</div>
+        <div class="header-sub">3-nap schedule &middot; ~5 months</div>
+      </div>
+      <div class="sync-badge"><span class="sync-dot" id="syncDot"></span><span id="syncLabel">loading</span></div>
+    </div>
+    <div class="date-nav">
+      <button onclick="changeDay(-1)" id="btnPrev">&#8249;</button>
+      <span class="date-label" id="dateLabel">Today</span>
+      <button onclick="changeDay(1)" id="btnNext" disabled>&#8250;</button>
+    </div>
+  </div>
+  <div class="content" id="content">
+    <div class="loading">Loading Rumi's sleep log... 🌙</div>
+  </div>
+</div>
+
+<script>
+const SCRIPT_URL_KEY = 'rumi_script_url_v2';
+let SCRIPT_URL = localStorage.getItem(SCRIPT_URL_KEY) || '';
+
+const BEDTIME_ROUTINE = [
+  'Full feed',
+  'Bath',
+  'Sleep sack',
+  'White noise',
+  'Goodnight book',
+  'Goodnight song',
+  'Put in crib'
+];
+const NAP_ROUTINE = [
+  'Change diaper (if 4+ hrs since last)',
+  'Sleep sack',
+  'White noise',
+  'One book',
+  'Goodnight song',
+  'Put in crib'
+];
+
+const SEED = {
+  '2026-05-16':{outOfCrib:'',morningFeedTime:'',morningFeed:'',naps:[{crib:'',start:'',end:'',settle:'',settleNotes:'',feedTime:'',feedAmount:'',notes:''},{crib:'',start:'',end:'',settle:'',settleNotes:'',feedTime:'',feedAmount:'',notes:''},{crib:'',start:'',end:'',settle:'',settleNotes:'',feedTime:'',feedAmount:'',notes:''}],routineStart:'7:30 pm',bedtime:'8:33 pm',bedSettle:'crying',bedSettleNotes:'Crying. Voice and touch comfort.',bedFeed:'',nightWakes:[{time:'2:17 am',duration:'53'},{time:'6:30 am',duration:''},{time:'',duration:''}],dayNotes:'Night 1 — no daytime data logged'},
+  '2026-05-17':{outOfCrib:'6:40 am',morningFeedTime:'6:45 am',morningFeed:'23 mins',naps:[{crib:'8:20 am',start:'8:25 am',end:'9:43 am',settle:'fussy',settleNotes:'Just a little fussy, she got very drowsy once she started chewing her hand',feedTime:'10:30 am',feedAmount:'4.39 oz',notes:''},{crib:'11:50 am',start:'11:43 am',end:'1:55 pm',settle:'fussy',settleNotes:'Some fussing, woke and resettled herself',feedTime:'2:10 pm',feedAmount:'5.4 oz',notes:''},{crib:'3:46 pm',start:'3:55 pm',end:'5:12 pm',settle:'fussy',settleNotes:'Some fussiness, self settled',feedTime:'6:38 pm',feedAmount:'10 min snack + 7 mins bf + 3.3 oz formula',notes:''}],routineStart:'6:38 pm',bedtime:'7:40 pm',bedSettle:'crying',bedSettleNotes:'Crying',bedFeed:'',nightWakes:[{time:'10:07 pm',duration:'4'},{time:'11:16 pm',duration:'8'},{time:'3:44 am',duration:'35'}],dayNotes:''},
+  '2026-05-18':{outOfCrib:'7:33 am',morningFeedTime:'7:45 am',morningFeed:'30 mins',naps:[{crib:'9:15 am',start:'9:18 am',end:'10:01 am',settle:'crying',settleNotes:'A lot of crying and fussing. Amber alert woke her, some over tiredness',feedTime:'10:23 am',feedAmount:'12 mins bf + 3.3 oz formula',notes:'Needed voice and touch comfort'},{crib:'12:02 pm',start:'12:01 pm',end:'1:04 pm',settle:'peaceful',settleNotes:'Peaceful when placed in crib',feedTime:'1:25 pm',feedAmount:'10 mins bf + 2.5 oz formula',notes:''},{crib:'3:15 pm',start:'3:04 pm',end:'4:18 pm',settle:'peaceful',settleNotes:'Stroller nap',feedTime:'',feedAmount:'10 min snack + 7 mins bf + 3.3 oz formula',notes:''}],routineStart:'5:35 pm',bedtime:'6:50 pm',bedSettle:'crying',bedSettleNotes:'Crying a lot more than usual',bedFeed:'',nightWakes:[{time:'7:40 pm',duration:'8'},{time:'',duration:''},{time:'',duration:''}],dayNotes:''},
+  '2026-05-19':{outOfCrib:'7:48 am',morningFeedTime:'7:59 am',morningFeed:'18 mins + 5 mins after break',naps:[{crib:'9:29 am',start:'9:33 am',end:'10:46 am',settle:'crying',settleNotes:'So much crying, mom had to go very far away',feedTime:'10:57 am',feedAmount:'8 mins bf + 4 oz formula',notes:''},{crib:'12:27 pm',start:'12:46 pm',end:'1:15 pm',settle:'crying',settleNotes:'Crying. Nanny held and transferred.',feedTime:'1:31 pm',feedAmount:'10 mins bf + 4 oz formula',notes:'Sleepy and cranky 20 mins before nap time'},{crib:'3:40 pm',start:'3:15 pm',end:'4:12 pm',settle:'crying',settleNotes:'Crying',feedTime:'4:30 pm',feedAmount:'10 min snack + 7 mins bf + 3.3 oz formula',notes:'Really upset at wake up'}],routineStart:'5:45 pm',bedtime:'7:04 pm',bedSettle:'crying',bedSettleNotes:'Crying and a bit of fussing',bedFeed:'',nightWakes:[{time:'2:24 am',duration:'57'},{time:'',duration:''},{time:'',duration:''}],dayNotes:''},
+  '2026-05-20':{outOfCrib:'7:40 am',morningFeedTime:'7:55 am',morningFeed:'20 mins',naps:[{crib:'9:25 am',start:'9:25 am',end:'10:15 am',settle:'crying',settleNotes:'Crying. Woke at 10:05 and cried harder.',feedTime:'10:25 am',feedAmount:'8 mins bf + 4 oz formula',notes:''},{crib:'12:12 pm',start:'12:15 pm',end:'1:29 pm',settle:'fussy',settleNotes:'Mostly peaceful with a little crying',feedTime:'1:45 pm',feedAmount:'10 mins bf + 4 oz formula',notes:''},{crib:'3:40 pm',start:'3:29 pm',end:'4:45 pm',settle:'crying',settleNotes:'Crying',feedTime:'4:51 pm',feedAmount:'10 min snack + 7 mins bf + 4 oz formula',notes:''}],routineStart:'6:15 pm',bedtime:'7:10 pm',bedSettle:'crying',bedSettleNotes:'Crying',bedFeed:'',nightWakes:[{time:'9:35 pm',duration:'60'},{time:'5:13 am',duration:'60'},{time:'',duration:''}],dayNotes:'Two almost inconsolable night wakes — needed full feeds both times'},
+  '2026-05-21':{outOfCrib:'8:42 am',morningFeedTime:'8:58 am',morningFeed:'20 mins',naps:[{crib:'10:46 am',start:'10:27 am',end:'11:20 am',settle:'held',settleNotes:'Mostly peaceful, held in arms at mom/baby class',feedTime:'11:40 am',feedAmount:'17 mins bf',notes:''},{crib:'1:15 pm',start:'1:20 pm',end:'1:58 pm',settle:'crying',settleNotes:'Quite upset and crying hard',feedTime:'2:10 pm',feedAmount:'6.5 oz',notes:'Voice and touch comfort needed'},{crib:'3:55 pm',start:'3:58 pm',end:'5:08 pm',settle:'peaceful',settleNotes:'Peaceful',feedTime:'',feedAmount:'',notes:''}],routineStart:'6:30 pm',bedtime:'7:40 pm',bedSettle:'peaceful',bedSettleNotes:'Mostly peaceful',bedFeed:'',nightWakes:[{time:'2:52 am',duration:'60'},{time:'',duration:''},{time:'',duration:''}],dayNotes:''},
+  '2026-05-22':{outOfCrib:'7:04 am',morningFeedTime:'7:14 am',morningFeed:'5 oz',naps:[{crib:'8:59 am',start:'8:49 am',end:'10:14 am',settle:'crying',settleNotes:'A little crying',feedTime:'',feedAmount:'',notes:''},{crib:'1:30 pm',start:'12:14 pm',end:'3:15 pm',settle:'fussy',settleNotes:'Fussy, 2 mins + 20 min wake before hour ended',feedTime:'3:25 pm',feedAmount:'15 mins bf',notes:'Managed by nanny at DMV'},{crib:'4:30 pm',start:'5:15 pm',end:'5:13 pm',settle:'peaceful',settleNotes:'Car seat nap',feedTime:'6:30 pm',feedAmount:'5 oz',notes:'Car seat nap'}],routineStart:'6:28 pm',bedtime:'7:30 pm',bedSettle:'crying',bedSettleNotes:'Peaceful when put down, little crying after leaving room',bedFeed:'',nightWakes:[{time:'9:15 pm',duration:'15'},{time:'3:09 am',duration:'48'},{time:'',duration:''}],dayNotes:''},
+  '2026-05-23':{outOfCrib:'8:05 am',morningFeedTime:'8:15 am',morningFeed:'20 mins bf',naps:[{crib:'9:50 am',start:'9:50 am',end:'10:55 am',settle:'crying',settleNotes:'Initially peaceful, almost asleep in 3 mins, then woke and cried herself to sleep',feedTime:'11:15 am',feedAmount:'5 oz',notes:''},{crib:'12:58 pm',start:'12:55 pm',end:'2:18 pm',settle:'peaceful',settleNotes:'Peaceful',feedTime:'2:24 pm',feedAmount:'',notes:''},{crib:'4:40 pm',start:'4:18 pm',end:'5:10 pm',settle:'peaceful',settleNotes:'Car seat nap',feedTime:'6:50 pm',feedAmount:'7 oz',notes:'Car seat nap'}],routineStart:'6:50 pm',bedtime:'7:50 pm',bedSettle:'peaceful',bedSettleNotes:'Peaceful',bedFeed:'',nightWakes:[{time:'4:19 am',duration:'50'},{time:'',duration:''},{time:'',duration:''}],dayNotes:''},
+  '2026-05-24':{outOfCrib:'8:36 am',morningFeedTime:'8:46 am',morningFeed:'20 mins bf',naps:[{crib:'10:36 am',start:'10:21 am',end:'11:20 am',settle:'crying',settleNotes:'Initially peaceful then cried, 7 mins to settle',feedTime:'',feedAmount:'',notes:''},{crib:'1:35 pm',start:'1:20 pm',end:'2:45 pm',settle:'peaceful',settleNotes:'Peaceful',feedTime:'',feedAmount:'',notes:''},{crib:'5:20 pm',start:'4:45 pm',end:'5:50 pm',settle:'peaceful',settleNotes:'Stroller nap',feedTime:'7:05 pm',feedAmount:'10 mins bf + 5 oz',notes:'Stroller nap'}],routineStart:'7:05 pm',bedtime:'8:05 pm',bedSettle:'peaceful',bedSettleNotes:'Peaceful',bedFeed:'',nightWakes:[{time:'11:12 pm',duration:'50'},{time:'',duration:''},{time:'',duration:''}],dayNotes:'Cats woke everyone up — treated as morning wake'},
+  '2026-05-25':{outOfCrib:'6:23 am',morningFeedTime:'6:30 am',morningFeed:'15 mins bf + 5 oz',naps:[{crib:'8:09 am',start:'8:08 am',end:'10:09 am',settle:'peaceful',settleNotes:'Peaceful, 1 min to settle',feedTime:'10:25 am',feedAmount:'5 oz',notes:''},{crib:'12:25 pm',start:'12:09 pm',end:'1:43 pm',settle:'crying',settleNotes:'Initially crying then peaceful',feedTime:'2:00 pm',feedAmount:'7 mins bf + 4.5 oz',notes:''},{crib:'4:00 pm',start:'3:43 pm',end:'5:00 pm',settle:'peaceful',settleNotes:'Peaceful',feedTime:'',feedAmount:'',notes:''}],routineStart:'6:35 pm',bedtime:'7:35 pm',bedSettle:'peaceful',bedSettleNotes:'Peaceful',bedFeed:'',nightWakes:[{time:'12:36 am',duration:'50'},{time:'',duration:''},{time:'',duration:''}],dayNotes:''},
+  '2026-05-26':{outOfCrib:'6:55 am',morningFeedTime:'7:20 am',morningFeed:'20 mins bf + 3.5 oz',naps:[{crib:'8:40 am',start:'8:40 am',end:'9:35 am',settle:'peaceful',settleNotes:'Peaceful, 1 min to settle',feedTime:'9:55 am',feedAmount:'',notes:''},{crib:'11:50 am',start:'11:35 am',end:'12:56 pm',settle:'peaceful',settleNotes:'Peaceful, no additional soothing needed',feedTime:'1:15 pm',feedAmount:'10 mins bf + 4 oz',notes:''},{crib:'3:11 pm',start:'2:56 pm',end:'4:29 pm',settle:'crying',settleNotes:'A little fussy and crying',feedTime:'6:00 pm',feedAmount:'3 oz',notes:''}],routineStart:'7:15 pm',bedtime:'8:45 pm',bedSettle:'crying',bedSettleNotes:'Peaceful finally — protested, was still hungry, fed again then put down.',bedFeed:'',nightWakes:[{time:'3:07 am',duration:'45'},{time:'',duration:''},{time:'',duration:''}],dayNotes:'Got times wrong in the middle of work calls'},
+  '2026-05-27':{outOfCrib:'7:50 am',morningFeedTime:'8:15 am',morningFeed:'7 mins bf + 7 oz',naps:[{crib:'9:50 am',start:'9:35 am',end:'11:20 am',settle:'peaceful',settleNotes:'Peaceful, 2 mins to settle',feedTime:'11:25 am',feedAmount:'15 mins bf + 4 oz',notes:''},{crib:'1:35 pm',start:'1:20 pm',end:'3:00 pm',settle:'peaceful',settleNotes:'Peaceful, no additional soothing needed',feedTime:'3:15 pm',feedAmount:'7 mins bf + 3 oz',notes:''},{crib:'5:15 pm',start:'5:00 pm',end:'5:50 pm',settle:'crying',settleNotes:'Crying',feedTime:'5:45 pm',feedAmount:'10 mins bf',notes:''}],routineStart:'',bedtime:'',bedSettle:'',bedSettleNotes:'',bedFeed:'',nightWakes:[{time:'10:40 pm',duration:'45'},{time:'',duration:''},{time:'',duration:''}],dayNotes:''},
+  '2026-05-28':{outOfCrib:'7:45 am',morningFeedTime:'8:00 am',morningFeed:'',naps:[{crib:'9:45 am',start:'9:30 am',end:'11:10 am',settle:'peaceful',settleNotes:'Peaceful, 2 mins to settle',feedTime:'',feedAmount:'',notes:''},{crib:'1:25 pm',start:'1:10 pm',end:'2:10 pm',settle:'peaceful',settleNotes:'Peaceful, 3 mins to settle',feedTime:'2:25 pm',feedAmount:'10 mins bf + 5 oz',notes:''},{crib:'4:25 pm',start:'4:10 pm',end:'5:30 pm',settle:'crying',settleNotes:'Crying, 10 mins to settle',feedTime:'5:45 pm',feedAmount:'10 mins bf',notes:''}],routineStart:'',bedtime:'',bedSettle:'',bedSettleNotes:'',bedFeed:'',nightWakes:[{time:'',duration:''},{time:'',duration:''},{time:'',duration:''}],dayNotes:''}
+};
+
+const TODAY = '2026-05-28';
+let currentDate = TODAY;
+let allData = {};
+let saveTimer = null;
+let seeded = false;
+let carouselIdx = 0;
+
+function parseTime(t){
+  if(!t||!t.trim())return null;
+  const m=t.trim().match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/i);
+  if(!m)return null;
+  let h=parseInt(m[1]),mn=parseInt(m[2]);
+  if(m[3]){const ap=m[3].toLowerCase();if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;}
+  return h*60+mn;
+}
+function minsToHHMM(m){
+  if(m==null||isNaN(m)||m<=0)return null;
+  return Math.floor(m/60)+'h '+(m%60<10?'0':'')+(m%60)+'m';
+}
+function diffMins(t1,t2){
+  const a=parseTime(t1),b=parseTime(t2);
+  if(a==null||b==null)return null;
+  let d=b-a;if(d<0)d+=1440;return d;
+}
+function addMins(timeStr,mins){
+  const m=parseTime(timeStr);if(m==null)return'';
+  const total=((m+mins)%1440+1440)%1440;
+  const h=Math.floor(total/60),mn=total%60;
+  return(h%12||12)+':'+(mn<10?'0':'')+mn+' '+(h<12?'am':'pm');
+}
+function nowMins(){
+  const d=new Date();return d.getHours()*60+d.getMinutes();
+}
+function formatDate(dateStr){
+  if(dateStr===TODAY)return'Today';
+  const diff=Math.round((new Date(dateStr+'T12:00:00')-new Date(TODAY+'T12:00:00'))/(86400000));
+  if(diff===-1)return'Yesterday';
+  return new Date(dateStr+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+}
+function getWW(i){
+  const s=getSettings();
+  return i===0?s.ww1:i===1?s.ww2:i===2?s.ww3:s.wwBed;
+}
+function getSettings(){
+  try{const s=localStorage.getItem('rumi_settings');if(s)return JSON.parse(s);}catch(e){}
+  return{ww1:2.0,ww2:2.25,ww3:2.25,wwBed:2.25};
+}
+function saveSettings(s){localStorage.setItem('rumi_settings',JSON.stringify(s));}
+
+function getSmartCarouselIdx(day){
+  if((day.naps[2]||{}).end||day.bedtime)return 3;
+  for(let i=0;i<3;i++){if(!(day.naps[i]||{}).end)return i;}
+  return 3;
+}
+
+// Returns full status object including countdown info
+function getStatus(day){
+  const now=nowMins();
+
+  // Currently napping?
+  for(let i=0;i<3;i++){
+    const n=day.naps[i];
+    if(n.start&&!n.end){
+      const sm=parseTime(n.start);
+      if(sm!=null&&now>=sm){
+        const dur=minsToHHMM(now-sm);
+        return{cls:'napping',emoji:'😴',main:'Rumi is napping',
+          sub:'<strong>Nap '+(i+1)+'</strong> started at '+n.start+(dur?' &mdash; '+dur+' so far':''),
+          routineNow:false};
+      }
+    }
+  }
+
+  // Sleeping overnight?
+  if(day.bedtime){
+    const bm=parseTime(day.bedtime);
+    if(bm!=null&&now>=bm)
+      return{cls:'sleeping',emoji:'🌙',main:'Rumi is sleeping',sub:'Bedtime was at <strong>'+day.bedtime+'</strong>',routineNow:false};
+  }
+
+  // All naps done — check bedtime window
+  const lastNapEnd=(day.naps[2]||{}).end;
+  if(lastNapEnd&&!day.bedtime){
+    const wwBed=getWW(3);
+    const bedTarget=addMins(lastNapEnd,Math.round(wwBed*60));
+    const routineStartTarget=addMins(bedTarget,-60); // routine starts 60 mins before bed
+    const bedM=parseTime(bedTarget);
+    const routineM=parseTime(routineStartTarget);
+    const minsToRoutine=routineM-now;
+    const minsTobed=bedM-now;
+
+    if(now>=bedM){
+      return{cls:'routine-bed',emoji:'🛁',main:'Bedtime routine — now!',
+        sub:'Put Rumi in her crib at <strong>'+bedTarget+'</strong>',
+        routineNow:true,routineType:'bed',targetTime:bedTarget};
+    }
+    if(now>=routineM){
+      return{cls:'routine-bed',emoji:'🛁',main:'Start bedtime routine',
+        sub:'Aim to put Rumi in her crib at <strong>'+bedTarget+'</strong>',
+        routineNow:true,routineType:'bed',
+        countdown:minsTobed>0?minsTobed:0,countdownLabel:'until crib',targetTime:bedTarget};
+    }
+    // Countdown until routine starts
+    return{cls:'bedtime',emoji:'🌛',main:'Bedtime window',
+      sub:'All naps done! Bedtime around <strong>'+bedTarget+'</strong>',
+      routineNow:false,
+      countdown:minsToRoutine>0?minsToRoutine:0,
+      countdownLabel:'until bedtime routine',targetTime:bedTarget,routineStartTime:routineStartTarget};
+  }
+
+  // Check each nap window
+  for(let i=0;i<3;i++){
+    const n=day.naps[i];
+    if(!n.end){
+      const prevEnd=i===0?day.outOfCrib:(day.naps[i-1]||{}).end;
+      if(!prevEnd)
+        return{cls:'awake',emoji:'☀️',main:'Good morning!',
+          sub:'Enter the time Rumi was taken out of her crib to get started',routineNow:false};
+      const wwH=getWW(i);
+      const napTarget=addMins(prevEnd,Math.round(wwH*60));
+      const routineStart=addMins(napTarget,-10); // routine starts 10 mins before nap
+      const napM=parseTime(napTarget);
+      const routineM=parseTime(routineStart);
+      const minsToRoutine=routineM-nowMins();
+      const minsToNap=napM-nowMins();
+      const napName='Nap '+(i+1);
+
+      if(now>=napM){
+        return{cls:'routine-nap',emoji:'💤',main:'Start nap routine — now!',
+          sub:'<strong>'+napName+'</strong> window is open — crib time!',
+          routineNow:true,routineType:'nap',targetTime:napTarget,napIdx:i};
+      }
+      if(now>=routineM){
+        return{cls:'routine-nap',emoji:'💤',main:'Start nap routine',
+          sub:'Get ready for <strong>'+napName+'</strong> &mdash; crib at <strong>'+napTarget+'</strong>',
+          routineNow:true,routineType:'nap',
+          countdown:minsToNap>0?minsToNap:0,countdownLabel:'until crib',
+          targetTime:napTarget,napIdx:i};
+      }
+      // Waiting for nap window — show countdown to ROUTINE start
+      const elapsed=now-parseTime(prevEnd);
+      const minsLeft=Math.round(wwH*60)-10-elapsed; // mins until routine starts
+      return{cls:'awake',emoji:'☀️',main:'Wake window '+(i+1),
+        sub:'<strong>'+napName+'</strong> target: <strong>'+napTarget+'</strong>',
+        routineNow:false,
+        countdown:minsLeft>0?minsLeft:0,
+        countdownLabel:'until nap routine',
+        targetTime:napTarget,routineStartTime:routineStart,napIdx:i};
+    }
+  }
+
+  return{cls:'awake',emoji:'☀️',main:'All done for today!',sub:'All 3 naps logged 🎉',routineNow:false};
+}
+
+function getDay(dateStr){
+  if(!allData[dateStr])allData[dateStr]={outOfCrib:'',morningFeedTime:'',morningFeed:'',naps:[{},{},{}],routineStart:'',bedtime:'',bedSettle:'',bedSettleNotes:'',bedFeed:'',nightWakes:[{},{},{}],dayNotes:''};
+  const d=allData[dateStr];
+  while(d.naps.length<3)d.naps.push({});
+  if(!d.nightWakes||d.nightWakes.length<3)d.nightWakes=[{},{},{}];
+  if(d.wakeTime&&!d.outOfCrib)d.outOfCrib=d.wakeTime;
+  return d;
+}
+function calcDaySleep(day){
+  let t=0;day.naps.forEach(n=>{const d=diffMins(n.start,n.end);if(d!=null&&d>0)t+=d;});return t;
+}
+function calcNightSleep(day){
+  const bm=parseTime(day.bedtime),wm=parseTime(day.outOfCrib);
+  if(bm==null||wm==null)return null;
+  let d=wm+1440-bm;if(d>1440)d-=1440;
+  let loss=0;(day.nightWakes||[]).forEach(w=>{if(w.duration)loss+=parseInt(w.duration)||0;});
+  return Math.max(0,d-loss);
+}
+function setSyncStatus(s){
+  const dot=document.getElementById('syncDot'),lbl=document.getElementById('syncLabel');
+  if(!dot||!lbl)return;
+  dot.className='sync-dot'+(s==='syncing'?' syncing':s==='error'?' error':'');
+  lbl.textContent=s==='syncing'?'saving...':s==='error'?'offline':s==='seeding'?'setting up...':'synced';
+}
+async function apiCall(action,payload={}){
+  if(!SCRIPT_URL)return null;
+  try{
+    const r=await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({action,...payload}),headers:{'Content-Type':'text/plain'}});
+    return await r.json();
+  }catch(e){return null;}
+}
+async function loadAll(){
+  setSyncStatus('syncing');
+  if(!SCRIPT_URL){allData=JSON.parse(JSON.stringify(SEED));setSyncStatus('error');render();return;}
+  const res=await apiCall('getAll');
+  if(res&&res.success){
+    const remote=res.data||{};
+    if(Object.keys(remote).length===0&&!seeded){
+      seeded=true;setSyncStatus('seeding');
+      allData=JSON.parse(JSON.stringify(SEED));
+      for(const[date,data]of Object.entries(SEED)){
+        await apiCall('set',{date,data:JSON.stringify(data)});
+      }
+    }else{allData=remote;}
+    setSyncStatus('');
+  }else{allData=JSON.parse(JSON.stringify(SEED));setSyncStatus('error');}
+  render();
+}
+async function saveDay(dateStr){
+  if(!SCRIPT_URL)return;
+  setSyncStatus('syncing');
+  const res=await apiCall('set',{date:dateStr,data:JSON.stringify(allData[dateStr])});
+  setSyncStatus(res&&res.success?'':'error');
+}
+function schedSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDay(currentDate),1500);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function settleSelect(i,val,isNight){
+  const opts=['peaceful','fussy','crying','patting','held'];
+  const labels={'peaceful':'Peaceful 😌','fussy':'A little fussy','crying':'Crying 😢','patting':'Patting & shushing','held':'Held / assisted'};
+  let s=`<select onchange="${isNight?`upF('bedSettle',this.value)`:`upN(${i},'settle',this.value)`}">`;
+  s+=`<option value="" ${!val?'selected':''}>— how did she settle?</option>`;
+  opts.forEach(o=>s+=`<option value="${o}" ${val===o?'selected':''}>${labels[o]}</option>`);
+  return s+'</select>';
+}
+
+function routineHTML(type){
+  const steps=type==='bed'?BEDTIME_ROUTINE:NAP_ROUTINE;
+  const cls=type==='bed'?'bed':'nap';
+  const label=type==='bed'?'Bedtime routine':'Nap routine';
+  let h='<div class="routine-wrap">'
+    +'<div class="routine-header"><span class="routine-badge '+cls+'">'+label+'</span></div>'
+    +'<ul class="routine-steps">';
+  steps.forEach((s,i)=>{
+    h+='<li class="routine-step"><span class="step-num '+cls+'-num">'+(i+1)+'</span><span>'+esc(s)+'</span></li>';
+  });
+  return h+'</ul></div>';
+}
+
+function napCardHTML(i,day){
+  const n=day.naps[i];
+  const dur=diffMins(n.start,n.end);
+  const prevEnd=i===0?day.outOfCrib:(day.naps[i-1]||{}).end;
+  const wb=diffMins(prevEnd,n.start);
+  const durStr=minsToHHMM(dur);
+  const pills=['n1','n2','n3'];
+  return '<div class="card">'
+    +'<div class="card-header"><span class="nap-pill '+pills[i]+'">Nap '+(i+1)+'</span>'
+    +(durStr?'<span class="card-dur">'+durStr+'</span>':'<span class="card-dur empty">not logged yet</span>')
+    +'</div>'
+    +'<div class="field-grid">'
+    +'<div class="field"><label>Placed in crib</label><input type="text" placeholder="9:15 am" value="'+esc(n.crib||'')+'" oninput="upN('+i+',\'crib\',this.value)"></div>'
+    +'<div class="field"><label>Fell asleep</label><input type="text" placeholder="9:20 am" value="'+esc(n.start||'')+'" oninput="upN('+i+',\'start\',this.value)"></div>'
+    +'</div>'
+    +'<div class="field-grid">'
+    +'<div class="field"><label>Woke up</label><input type="text" placeholder="10:20 am" value="'+esc(n.end||'')+'" oninput="upN('+i+',\'end\',this.value)"></div>'
+    +'<div class="field"><label>Wake window</label><input type="text" readonly value="'+(wb&&wb>0?minsToHHMM(wb)||'—':'—')+'"><div class="field-hint">Awake before this nap</div></div>'
+    +'</div>'
+    +'<div class="divider"></div>'
+    +'<div class="field-grid single"><div class="field"><label>How did she settle?</label>'+settleSelect(i,n.settle,false)+'</div></div>'
+    +(n.settleNotes?'<div class="settle-note">'+esc(n.settleNotes)+'</div>':'')
+    +'<div class="divider"></div>'
+    +'<div class="field-grid">'
+    +'<div class="field"><label>Feed time</label><input type="text" placeholder="10:30 am" value="'+esc(n.feedTime||'')+'" oninput="upN('+i+',\'feedTime\',this.value)"></div>'
+    +'<div class="field"><label>Feed amount</label><input type="text" placeholder="5 oz / 15 mins" value="'+esc(n.feedAmount||'')+'" oninput="upN('+i+',\'feedAmount\',this.value)"></div>'
+    +'</div>'
+    +'<div class="field-grid single"><div class="field"><label>Notes</label><textarea oninput="upN('+i+',\'notes\',this.value)" placeholder="Anything to note...">'+esc(n.notes||'')+'</textarea></div></div>'
+    +'</div>';
+}
+
+function bedtimeCardHTML(day){
+  let h='<div class="card">'
+    +'<div class="card-header"><span class="nap-pill bed">Bedtime</span></div>'
+    +'<div class="field-grid">'
+    +'<div class="field"><label>Routine started</label><input type="text" placeholder="6:30 pm" value="'+esc(day.routineStart||'')+'" oninput="upF(\'routineStart\',this.value)"></div>'
+    +'<div class="field"><label>In crib</label><input type="text" placeholder="7:30 pm" value="'+esc(day.bedtime||'')+'" oninput="upF(\'bedtime\',this.value)"></div>'
+    +'</div>'
+    +'<div class="divider"></div>'
+    +'<div class="field-grid single"><div class="field"><label>How did she settle?</label>'+settleSelect(-1,day.bedSettle,true)+'</div></div>'
+    +(day.bedSettleNotes?'<div class="settle-note">'+esc(day.bedSettleNotes)+'</div>':'')
+    +'<div class="divider"></div>'
+    +'<div class="field-grid single"><div class="field"><label>Bedtime feed</label><input type="text" placeholder="7 oz / 10 mins bf" value="'+esc(day.bedFeed||'')+'" oninput="upF(\'bedFeed\',this.value)"></div></div>'
+    +'<div class="divider"></div>'
+    +'<div class="section-label" style="margin-top:4px">Night wakes</div>';
+  for(let i=0;i<3;i++){
+    const w=(day.nightWakes||[])[i]||{};
+    h+='<div class="field-grid" style="margin-bottom:'+(i<2?'10px':'0')+'">'
+      +'<div class="field"><label>Wake '+(i+1)+' time</label><input type="text" placeholder="2:30 am" value="'+esc(w.time||'')+'" oninput="upNW('+i+',\'time\',this.value)"></div>'
+      +'<div class="field"><label>Back asleep after</label><input type="text" placeholder="45 mins" value="'+(w.duration?esc(w.duration)+' mins':'')+'" oninput="upNW('+i+',\'duration\',this.value.replace(/[^0-9]/g,\'\'))"><div class="field-hint">Enter minutes</div></div>'
+      +'</div>';
+  }
+  return h+'</div>';
+}
+
+function wwOptions(selected){
+  const opts=[1.5,1.75,2.0,2.25,2.5,2.75,3.0];
+  const lbl={1.5:'1h 30m',1.75:'1h 45m',2.0:'2h 00m',2.25:'2h 15m',2.5:'2h 30m',2.75:'2h 45m',3.0:'3h 00m'};
+  return opts.map(v=>'<option value="'+v+'" '+(v===selected?'selected':'')+'>'+lbl[v]+'</option>').join('');
+}
+
+function render(){
+  document.getElementById('dateLabel').textContent=formatDate(currentDate);
+  document.getElementById('btnPrev').disabled=currentDate<='2026-05-16';
+  document.getElementById('btnNext').disabled=currentDate>=TODAY;
+  const day=getDay(currentDate);
+  const ds=calcDaySleep(day);
+  const ns=calcNightSleep(day);
+  const isToday=currentDate===TODAY;
+  let h='';
+
+  if(!SCRIPT_URL){
+    h+='<div class="setup-banner"><h3>Connect to Google Sheets</h3>'
+      +'<p>Paste your Apps Script URL so all devices stay in sync.</p>'
+      +'<input type="text" id="urlInput" placeholder="https://script.google.com/macros/s/..." value="'+esc(SCRIPT_URL)+'">'
+      +'<button onclick="saveUrl()">Connect &rarr;</button></div>';
+  }
+
+  // Status hero card
+  if(isToday){
+    const st=getStatus(day);
+    h+='<div class="status-card '+st.cls+'">'
+      +'<span class="status-emoji">'+st.emoji+'</span>'
+      +'<div class="status-main">'+st.main+'</div>'
+      +'<div class="status-sub">'+st.sub+'</div>';
+    if(st.countdown!=null&&st.countdown>0){
+      const hrs=Math.floor(st.countdown/60);
+      const mins=st.countdown%60;
+      const timeStr=hrs>0?hrs+'h '+mins+'m':mins+'m';
+      h+='<div class="countdown-wrap">'
+        +'<div class="countdown-pill">'
+        +'<span class="countdown-label">⏱</span>'
+        +'<span class="countdown-time">'+timeStr+'</span>'
+        +'<span class="countdown-until">'+st.countdownLabel+'</span>'
+        +'</div></div>';
+    }
+    h+='</div>';
+    if(st.routineNow) h+=routineHTML(st.routineType);
+  }
+
+  // Summary metrics
+  h+='<div class="summary-grid">'
+    +'<div class="metric day-metric"><div class="metric-label">Daytime sleep</div><div class="metric-value">'+(ds?minsToHHMM(ds)||'—':'—')+'</div></div>'
+    +'<div class="metric night-metric"><div class="metric-label">Night sleep</div><div class="metric-value">'+(ns?minsToHHMM(ns)||'—':'—')+'</div></div>'
+    +'</div>';
+
+  // Morning
+  h+='<div class="section-label">Morning</div>'
+    +'<div class="card" style="margin-bottom:10px"><div class="field-grid">'
+    +'<div class="field"><label>Out of crib</label><input type="text" placeholder="7:00 am" value="'+esc(day.outOfCrib||'')+'" oninput="upF(\'outOfCrib\',this.value)"><div class="field-hint">Time Rumi woke up</div></div>'
+    +'<div class="field"><label>Morning feed</label><input type="text" placeholder="20 mins / 4 oz" value="'+esc(day.morningFeed||'')+'" oninput="upF(\'morningFeed\',this.value)"></div>'
+    +'</div></div>';
+
+  // Carousel
+  const slides=['Nap 1','Nap 2','Nap 3','Bedtime'];
+  const dots=slides.map((lbl,i)=>'<span class="cdot'+(i===carouselIdx?' active':'')+'" title="'+lbl+'"></span>').join('');
+  h+='<div class="carousel-header">'
+    +'<div class="section-label" style="margin-bottom:0">'+(carouselIdx<3?'Nap '+(carouselIdx+1):'Bedtime')+'</div>'
+    +'<div class="carousel-nav">'
+    +'<button class="carousel-btn" onclick="slideCarousel(-1)" '+(carouselIdx===0?'disabled':'')+'>&#8249;</button>'
+    +'<div class="carousel-dots">'+dots+'</div>'
+    +'<button class="carousel-btn" onclick="slideCarousel(1)" '+(carouselIdx===3?'disabled':'')+'>&#8250;</button>'
+    +'</div></div>';
+
+  h+=carouselIdx<3?napCardHTML(carouselIdx,day):bedtimeCardHTML(day);
+
+  if(day.dayNotes)
+    h+='<div class="day-notes-box">📝 '+esc(day.dayNotes)+'</div>';
+
+  // Wake window settings
+  h+='<div class="section-label" style="margin-top:1.5rem">Wake window settings</div>'
+    +'<div class="card" style="margin-bottom:10px">'
+    +'<div style="font-size:12px;color:var(--text-soft);margin-bottom:12px;line-height:1.5;font-weight:500">Adjust as Rumi gets older. Changes apply to all devices.</div>'
+    +'<div class="field-grid">'
+    +'<div class="field"><label>Before Nap 1</label><select onchange="updateWW(0,this.value)">'+wwOptions(getWW(0))+'</select></div>'
+    +'<div class="field"><label>Before Nap 2</label><select onchange="updateWW(1,this.value)">'+wwOptions(getWW(1))+'</select></div>'
+    +'</div>'
+    +'<div class="field-grid">'
+    +'<div class="field"><label>Before Nap 3</label><select onchange="updateWW(2,this.value)">'+wwOptions(getWW(2))+'</select></div>'
+    +'<div class="field"><label>Before bed</label><select onchange="updateWW(3,this.value)">'+wwOptions(getWW(3))+'</select></div>'
+    +'</div></div>';
+
+  document.getElementById('content').innerHTML=h;
+}
+
+function slideCarousel(dir){
+  carouselIdx=Math.max(0,Math.min(3,carouselIdx+dir));render();
+}
+function upF(f,v){const d=getDay(currentDate);d[f]=v;schedSave();if(currentDate===TODAY)reRenderStatus();}
+function upN(i,f,v){const d=getDay(currentDate);d.naps[i][f]=v;schedSave();if(currentDate===TODAY)reRenderStatus();}
+function upNW(i,f,v){const d=getDay(currentDate);if(!d.nightWakes)d.nightWakes=[{},{},{}];if(!d.nightWakes[i])d.nightWakes[i]={};d.nightWakes[i][f]=v;schedSave();}
+
+function reRenderStatus(){
+  const day=getDay(currentDate);
+  const sc=document.querySelector('.status-card');
+  if(!sc)return;
+  const st=getStatus(day);
+  sc.className='status-card '+st.cls;
+  let inner='<span class="status-emoji">'+st.emoji+'</span>'
+    +'<div class="status-main">'+st.main+'</div>'
+    +'<div class="status-sub">'+st.sub+'</div>';
+  if(st.countdown!=null&&st.countdown>0){
+    const hrs=Math.floor(st.countdown/60),mins=st.countdown%60;
+    const ts=hrs>0?hrs+'h '+mins+'m':mins+'m';
+    inner+='<div class="countdown-wrap"><div class="countdown-pill">'
+      +'<span class="countdown-label">⏱</span>'
+      +'<span class="countdown-time">'+ts+'</span>'
+      +'<span class="countdown-until">'+st.countdownLabel+'</span>'
+      +'</div></div>';
+  }
+  sc.innerHTML=inner;
+  const ex=document.querySelector('.routine-wrap');
+  if(st.routineNow&&!ex){
+    const rc=document.createElement('div');rc.innerHTML=routineHTML(st.routineType);
+    sc.parentNode.insertBefore(rc.firstChild,sc.nextSibling);
+  }else if(!st.routineNow&&ex){ex.remove();}
+}
+function updateWW(napIdx,val){
+  const s=getSettings();const v=parseFloat(val);
+  if(napIdx===0)s.ww1=v;else if(napIdx===1)s.ww2=v;else if(napIdx===2)s.ww3=v;else s.wwBed=v;
+  saveSettings(s);if(currentDate===TODAY)reRenderStatus();
+}
+function changeDay(delta){
+  const d=new Date(currentDate+'T12:00:00');d.setDate(d.getDate()+delta);
+  const nd=d.toISOString().slice(0,10);
+  if(nd<'2026-05-16'||nd>TODAY)return;
+  currentDate=nd;
+  carouselIdx=currentDate===TODAY?getSmartCarouselIdx(getDay(nd)):0;
+  render();
+}
+function saveUrl(){
+  const url=document.getElementById('urlInput').value.trim();
+  if(url){SCRIPT_URL=url;localStorage.setItem(SCRIPT_URL_KEY,url);loadAll();}
+}
+
+carouselIdx=0;
+setInterval(()=>{if(currentDate===TODAY)reRenderStatus();},60000);
+loadAll();
+</script>
+</body>
+</html>
